@@ -1,0 +1,71 @@
+// Prisma schema
+// SQLite for dev, swap to Postgres in prod
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id            String   @id @default(cuid())
+  email         String   @unique
+  username      String   @unique
+  passwordHash  String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  accounts      Account[]
+  trades        Trade[]
+  equitySnaps   EquitySnapshot[]
+}
+
+model Account {
+  id           String   @id @default(cuid())
+  user         User     @relation(fields: [userId], references: [id])
+  userId       String
+  broker       String
+  brokerUserId String?
+  accessToken  String?
+  refreshToken String?
+  name         String
+  currency     String   @default("USD")
+  balance      Float    @default(100000) // paper default
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  trades       Trade[]
+  equitySnaps  EquitySnapshot[]
+}
+
+model Trade {
+  id            String   @id @default(cuid())
+  user          User     @relation(fields: [userId], references: [id])
+  userId        String
+  account       Account  @relation(fields: [accountId], references: [id])
+  accountId     String
+  symbol        String
+  assetClass    String   // forex|stock|crypto
+  side          String   // buy|sell
+  quantity      Float
+  entryPrice    Float
+  stopLoss      Float
+  takeProfit    Float
+  strategy      String
+  marketPhase   String
+  status        String   // open|closed|rejected
+  pnl           Float    @default(0)
+  openedAt      DateTime @default(now())
+  closedAt      DateTime?
+}
+
+model EquitySnapshot {
+  id        String   @id @default(cuid())
+  user      User     @relation(fields: [userId], references: [id])
+  userId    String
+  account   Account  @relation(fields: [accountId], references: [id])
+  accountId String
+  equity    Float
+  createdAt DateTime @default(now())
+}
